@@ -21,6 +21,14 @@ public sealed partial class LongYinProMaxPlugin
                 return;
             }
 
+            // On the title screen the description grid can already be active, but
+            // QuickDetail.GetTargetHero requires a loaded world and player.
+            if (TryGetPlayerHero() == null)
+            {
+                ResetSkillBookOwnershipAppliedLabel();
+                return;
+            }
+
             var skillId = ResolveVisibleSkillDetailId(__instance);
             if (skillId <= 0)
             {

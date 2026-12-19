@@ -54,6 +54,7 @@ $itemListMethod = Get-CSharpMethodText 'FindHighestSkillBookInItemList'
 $showRoomMethod = Get-CSharpMethodText 'FindHighestSkillBookInShowRoom'
 $qualityMethod = Get-CSharpMethodText 'GetSkillBookQualityName'
 
+Require-Pattern $updatePostfix 'if\s*\(TryGetPlayerHero\(\)\s*==\s*null\)\s*\{\s*ResetSkillBookOwnershipAppliedLabel\(\);\s*return;\s*\}\s*var skillId = ResolveVisibleSkillDetailId' 'QuickDetail can update before a save is loaded. Skip target-hero lookups until the player exists.'
 Require-Pattern $source 'ConfigEntry<bool>\s+_skillBookOwnershipIndicatorEnabled\b' 'Skill book ownership must expose a persisted enabled switch.'
 Require-Pattern $source 'Config\.Bind\s*\(\s*"SkillDisplay"\s*,\s*"BookOwnershipIndicatorEnabled"\s*,\s*true\b' 'Skill book ownership must be enabled by default in the SkillDisplay section.'
 Require-Pattern $source 'PatchMethod\(\s*typeof\(QuickDetail\),\s*"Update"\s*,\s*Type\.EmptyTypes\s*,\s*null\s*,\s*nameof\(SkillBookOwnershipUpdatePostfix\)\)' 'The feature must use the Unity QuickDetail.Update entry point instead of an IL2CPP-inlined private builder.'

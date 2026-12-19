@@ -2,6 +2,7 @@
 param(
     [string]$RepoRoot = '',
     [string]$InteropAssembly,
+    [string]$PluginRoot,
     [string[]]$PluginSource,
     [string]$RuntimeLog = '',
     [switch]$SkipRuntimeLog
@@ -16,8 +17,19 @@ if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 }
 
+if (-not $SkipRuntimeLog -and -not $RuntimeLog) {
+    throw 'Specify -RuntimeLog <game>\BepInEx\LogOutput.log or use -SkipRuntimeLog for static checks.'
+}
+$bepInExRoot = if ($SkipRuntimeLog) {
+    Join-Path $RepoRoot 'dist\BepInEx'
+} else {
+    Split-Path -Parent ([System.IO.Path]::GetFullPath($RuntimeLog))
+}
 if (-not $InteropAssembly) {
-    $InteropAssembly = Join-Path $RepoRoot 'dist\BepInEx\interop\Assembly-CSharp.dll'
+    $InteropAssembly = Join-Path $bepInExRoot 'interop\Assembly-CSharp.dll'
+}
+if (-not $PluginRoot) {
+    $PluginRoot = Join-Path $bepInExRoot 'plugins'
 }
 
 if (-not $PluginSource) {
@@ -29,10 +41,6 @@ if (-not $PluginSource) {
     )
 }
 
-if (-not $RuntimeLog) {
-    $RuntimeLog = 'C:\Program Files (x86)\Steam\steamapps\common\LongYinLiZhiZhuan\BepInEx\LogOutput.log'
-}
-
 $failures = [System.Collections.Generic.List[string]]::new()
 
 foreach ($requiredPath in @($InteropAssembly) + @($PluginSource)) {
@@ -41,15 +49,6 @@ foreach ($requiredPath in @($InteropAssembly) + @($PluginSource)) {
     }
 }
 
-$inspectScript = Join-Path $RepoRoot 'scripts\inspect-interop-type.ps1'
-$inspection = & $inspectScript `
-    -AssemblyPath $InteropAssembly `
-    -TypeName 'GameDataController' `
-    -MemberPattern @('heroTagDataBase') `
-    -SkipRestore 2>&1 | Out-String
-
-$interopHasHeroTagDatabase =
-    $inspection -match '(?im)^(FIELDS|PROPERTIES|METHODS)\s+.*heroTagDataBase'
 $proMaxSource = $PluginSource | Where-Object { [System.IO.Path]::GetFileName($_) -eq 'LongYinProMax.cs' } | Select-Object -First 1
 if (-not $proMaxSource) {
     throw 'LongYinProMax.cs is required for the static compatibility check.'
@@ -132,22 +131,69 @@ $requiredInteropMembers = [ordered]@{
     ItemType = @('Material')
 }
 
-foreach ($typeName in $requiredInteropMembers.Keys) {
-    $typeInspection = & $inspectScript `
-        -AssemblyPath $InteropAssembly `
-        -TypeName $typeName `
-        -MemberPattern $requiredInteropMembers[$typeName] `
-        -SkipRestore 2>&1 | Out-String
-    $declaredMemberLines = @($typeInspection -split "`r?`n" | Where-Object {
-        $_ -match '^\s{2}(?:public|private|protected|internal)\s+'
-    })
-    foreach ($memberName in $requiredInteropMembers[$typeName]) {
-        $escapedMemberName = [regex]::Escape($memberName)
-        $memberPattern = "(?<![A-Za-z0-9_])$escapedMemberName(?![A-Za-z0-9_])"
-        if (-not ($declaredMemberLines | Where-Object { $_ -match $memberPattern } | Select-Object -First 1)) {
-            $failures.Add("Required interop capability is missing: $typeName.$memberName")
+# Read metadata only. Use the repository's Cecil, never load code from the game.
+Add-Type -Path (Join-Path $RepoRoot 'dist\BepInEx\core\Mono.Cecil.dll')
+$interop = [Mono.Cecil.AssemblyDefinition]::ReadAssembly((Resolve-Path -LiteralPath $InteropAssembly).Path)
+try {
+    $interopHasHeroTagDatabase = $false
+    foreach ($typeName in $requiredInteropMembers.Keys) {
+        $type = $interop.MainModule.GetType($typeName)
+        if (!$type) {
+            $failures.Add("Required interop type is missing: $typeName")
+            continue
+        }
+        $names = @($type.Fields) + @($type.Properties) + @($type.Methods) | ForEach-Object Name
+        if ($typeName -eq 'GameDataController') {
+            $interopHasHeroTagDatabase = $names -ccontains 'heroTagDataBase'
+        }
+        foreach ($memberName in $requiredInteropMembers[$typeName]) {
+            if ($names -cnotcontains $memberName) {
+                $failures.Add("Required interop capability is missing: $typeName.$memberName")
+            }
         }
     }
+
+    # Optional parameters still change the compiled call signature. Check every
+    # shipped plugin, including the two binary-only plugins.
+    $pluginNames = @($PluginSource | ForEach-Object { [IO.Path]::ChangeExtension([IO.Path]::GetFileName($_), '.dll') })
+    $pluginNames += 'LongYinQuestSnapshot.dll', 'LongYinSkillTalentGrant.dll'
+    foreach ($name in $pluginNames) {
+        $path = Join-Path $PluginRoot $name
+        $plugin = [Mono.Cecil.AssemblyDefinition]::ReadAssembly((Resolve-Path -LiteralPath $path).Path)
+        try {
+            $count = 0
+            foreach ($ref in $plugin.MainModule.GetMemberReferences()) {
+                if ($ref.DeclaringType.Scope.Name -cne 'Assembly-CSharp') { continue }
+                $count++
+                if ($ref.DeclaringType.FullName -ceq 'ForceData' -and $ref.Name -ceq 'GetForceName') {
+                    $failures.Add("$name statically binds ForceData.GetForceName. The old and new games require different signatures.")
+                }
+                $type = $interop.MainModule.GetType($ref.DeclaringType.FullName)
+                $found = $false
+                if ($type) {
+                    if ($ref -is [Mono.Cecil.MethodReference]) {
+                        foreach ($method in $type.Methods) {
+                            if ($method.Name -ceq $ref.Name -and $method.HasThis -eq $ref.HasThis -and
+                                $method.FullName -ceq $ref.FullName) {
+                                $found = $true
+                                break
+                            }
+                        }
+                    } else {
+                        $found = @($type.Fields | ForEach-Object FullName) -ccontains $ref.FullName
+                    }
+                }
+                if (!$found) { $failures.Add("$name requires missing signature: $($ref.FullName)") }
+            }
+            Write-Host "$name checked $count Assembly-CSharp references"
+        }
+        finally {
+            $plugin.Dispose()
+        }
+    }
+}
+finally {
+    $interop.Dispose()
 }
 
 if (-not $SkipRuntimeLog) {
@@ -161,6 +207,7 @@ if (-not $SkipRuntimeLog) {
             'MissingFieldException',
             'TypeLoadException',
             'HarmonyException',
+            '\[SkillDisplay\] Skill book ownership lookup failed',
             'Could not patch',
             'Unhandled exception'
         )
@@ -199,15 +246,19 @@ if (-not $SkipRuntimeLog) {
         }
 
         $logItem = Get-Item -LiteralPath $RuntimeLog
-        $livePluginRoot = Join-Path (Split-Path -Parent $RuntimeLog) 'plugins'
-        if (Test-Path -LiteralPath $livePluginRoot -PathType Container) {
-            $maintainedNames = @($PluginSource | ForEach-Object { "$([System.IO.Path]::GetFileNameWithoutExtension($_)).dll" })
-            $newestPluginWrite = Get-ChildItem -LiteralPath $livePluginRoot -File |
-                Where-Object { $maintainedNames -contains $_.Name } |
-                Sort-Object LastWriteTimeUtc -Descending |
-                Select-Object -First 1
-            if ($newestPluginWrite -and $logItem.LastWriteTimeUtc -lt $newestPluginWrite.LastWriteTimeUtc) {
-                $failures.Add("Runtime log predates the maintained live plugins: $($logItem.LastWriteTimeUtc.ToString('o')) < $($newestPluginWrite.LastWriteTimeUtc.ToString('o'))")
+        $gameRoot = Split-Path -Parent $bepInExRoot
+        $runtimeInputs = @(
+            (Join-Path $gameRoot 'GameAssembly.dll'),
+            (Join-Path $gameRoot 'LongYinLiZhiZhuan_Data\il2cpp_data\Metadata\global-metadata.dat'),
+            $InteropAssembly
+        )
+        foreach ($name in $pluginNames) {
+            $runtimeInputs += Join-Path $PluginRoot $name
+        }
+        foreach ($inputPath in $runtimeInputs) {
+            if ((Test-Path -LiteralPath $inputPath) -and
+                $logItem.LastWriteTimeUtc -lt (Get-Item -LiteralPath $inputPath).LastWriteTimeUtc) {
+                $failures.Add("Runtime log predates $inputPath. Restart the updated game before checking compatibility.")
             }
         }
     }

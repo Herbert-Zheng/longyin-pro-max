@@ -581,9 +581,9 @@ public sealed partial class LongYinProMaxPlugin
 
     private static bool TryBuildCraftRerollResults(
         CraftUIController controller,
-        out Il2CppSystem.Collections.Generic.List<ItemData> replacement)
+        out Il2CppSystem.Collections.Generic.List<ItemData?> replacement)
     {
-        replacement = new Il2CppSystem.Collections.Generic.List<ItemData>();
+        replacement = new Il2CppSystem.Collections.Generic.List<ItemData?>();
         if (_craftRerollInitialSeed is null ||
             _craftRerollInitialSeed.Count == 0 ||
             controller.targetBuilding == null)
@@ -599,8 +599,7 @@ public sealed partial class LongYinProMaxPlugin
 
         for (var index = 0; index < _craftRerollInitialSeed.Count; index++)
         {
-            var original = _craftRerollInitialSeed[index];
-            var seed = original;
+            var seed = _craftRerollInitialSeed[index];
             if (seed.OriginalItem == null)
             {
                 replacement.Add(null);
@@ -626,7 +625,7 @@ public sealed partial class LongYinProMaxPlugin
             {
                 LoggerInstance.LogWarning(
                     $"[CraftReroll] Slot {replacement.Count} generation failed; original same-index preview retained: {ex.Message}");
-                replacement.Add(original.OriginalItem);
+                replacement.Add(seed.OriginalItem);
                 continue;
             }
 
@@ -647,7 +646,7 @@ public sealed partial class LongYinProMaxPlugin
         return replacement.Count == _craftRerollInitialSeed.Count;
     }
 
-    private static bool ValidateCraftRerollResults(Il2CppSystem.Collections.Generic.List<ItemData>? results)
+    private static bool ValidateCraftRerollResults(Il2CppSystem.Collections.Generic.List<ItemData?>? results)
     {
         if (results == null ||
             _craftRerollInitialSeed == null ||

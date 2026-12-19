@@ -218,8 +218,10 @@ Reject-Pattern $resolveTargetHero '\bTryGetPlayerHero\s*\(' `
 
 # Generate transactionally into a new IL2CPP list. Per-index generation failures fall
 # back to the original slot; replacement occurs only after full validation.
-Require-Pattern $buildResults 'new\s+Il2CppSystem\.Collections\.Generic\.List<ItemData>\s*\(' `
+Require-Pattern $buildResults 'new\s+Il2CppSystem\.Collections\.Generic\.List<ItemData\??>\s*\(' `
     'Normal crafting must build a fresh IL2CPP ItemData list atomically.'
+Require-Pattern $buildResults 'if\s*\(seed\.OriginalItem\s*==\s*null\)\s*\{\s*replacement\.Add\(null\);\s*continue;\s*\}' `
+    'An empty preview slot must retain its index without generating a replacement item.'
 Require-Pattern $captureSession 'BuildingLevel\s*=\s*controller\.targetBuilding\.lv\s*,' `
     'Normal crafting must capture the actual controller.targetBuilding.lv in every immutable seed.'
 Require-Pattern $buildResults 'GenerateRandomItemValue\s*\(\s*seed\.Value\s*,\s*seed\.ItemType\s*,\s*seed\.BuildingLevel\s*,\s*subType\s*,\s*littleType\s*,\s*seed\.TargetHero\s*,\s*weaponType\s*\)' `

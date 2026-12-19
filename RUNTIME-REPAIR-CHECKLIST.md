@@ -1,8 +1,6 @@
 # 龙胤立志传 Pro Max 运行时修复 Checklist
 
-目标分支：`codex/fix-runtime-compatibility`
-
-目标运行基线：当前本机游戏 `V1.1.0f5`。旧版 `1.071F` 只能作为独立兼容目标，不能与当前 interop、DLL 或发布产物混用。
+当前启动验证基线为 `Steam Build 26635983`。旧版 `1.071F` 只能作为独立兼容目标，不能与当前 interop、DLL 或发布产物混用。
 
 ## 调试反馈回路
 

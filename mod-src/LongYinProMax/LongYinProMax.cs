@@ -215,7 +215,6 @@ public sealed partial class LongYinProMaxPlugin : BasePlugin
     private static bool _applyingTeamFameShare;
     private static bool _studySkillTaskScalingActive;
     private static bool _studySkillTimeScalingActive;
-    private static bool _studySkillInjectingExtraDay;
     private static bool _bookWriterCountdownOverrideArmed;
     private static bool _bookWriterTaskScalingActive;
     private static bool _readBookCountdownOverrideArmed;

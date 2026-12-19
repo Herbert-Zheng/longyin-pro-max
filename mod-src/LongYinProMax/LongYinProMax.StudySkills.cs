@@ -79,7 +79,6 @@ public sealed partial class LongYinProMaxPlugin
         _studySkillTaskScalingActive = false;
         _studySkillTaskStartDate = null;
         _studySkillTimeScalingActive = false;
-        _studySkillInjectingExtraDay = false;
         _studySkillUnitDayBudget = 0f;
         _studySkillExtraDayCarry = 0f;
     }
@@ -256,7 +255,6 @@ public sealed partial class LongYinProMaxPlugin
         }
 
         _studySkillTimeScalingActive = false;
-        _studySkillInjectingExtraDay = false;
         _studySkillUnitDayBudget = 0f;
         _studySkillExtraDayCarry = 0f;
     }

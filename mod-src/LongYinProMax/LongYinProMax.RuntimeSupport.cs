@@ -37,7 +37,7 @@ public sealed partial class LongYinProMaxPlugin
         catch
         {
             var loverId = TryConvertToInt(SafeProperty(player, "Lover") ?? SafeField(player, "Lover") ?? SafeProperty(player, "lover") ?? SafeField(player, "lover"));
-            if (loverId.GetValueOrDefault() > 0)
+            if (loverId is > 0)
             {
                 loverIds.Add(loverId.Value);
             }
@@ -71,7 +71,7 @@ public sealed partial class LongYinProMaxPlugin
                         {
                             var entry = TryGetIndexedValue(preLovers, i);
                             var loverId = TryConvertToInt(entry);
-                            if (loverId.GetValueOrDefault() > 0)
+                            if (loverId is > 0)
                             {
                                 loverIds.Add(loverId.Value);
                             }

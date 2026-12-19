@@ -503,7 +503,7 @@ public sealed partial class LongYinProMaxPlugin
         }
     }
 
-    private static bool IsLoverChoice(SinglePlotChoiceData? choice)
+    private static bool IsLoverChoice([NotNullWhen(true)] SinglePlotChoiceData? choice)
     {
         if (choice == null)
         {

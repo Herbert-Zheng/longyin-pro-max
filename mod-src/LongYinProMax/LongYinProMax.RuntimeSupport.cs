@@ -699,8 +699,13 @@ public sealed partial class LongYinProMaxPlugin
         return false;
     }
 
-    private static object? TryGetIndexedValue(object list, int index)
+    private static object? TryGetIndexedValue(object? list, int index)
     {
+        if (list == null)
+        {
+            return null;
+        }
+
         try
         {
             var property = list.GetType().GetProperty("Item", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);

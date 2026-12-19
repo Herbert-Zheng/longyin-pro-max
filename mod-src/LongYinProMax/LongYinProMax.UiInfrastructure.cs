@@ -219,9 +219,9 @@ public sealed partial class LongYinProMaxPlugin
         Vector2 anchoredPosition,
         Vector2 size,
         string text,
-        out GameObject? buttonRoot,
-        out Button? button,
-        out Text? label)
+        [NotNullWhen(true)] out GameObject? buttonRoot,
+        [NotNullWhen(true)] out Button? button,
+        [NotNullWhen(true)] out Text? label)
     {
         buttonRoot = null;
         button = null;

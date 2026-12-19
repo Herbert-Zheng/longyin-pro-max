@@ -59,7 +59,7 @@ public sealed partial class LongYinProMaxPlugin
         if (_traceMode.Value)
         {
             var resultItem = TryGetBookWriterResultItem(activeWriter);
-            var sourceHero = activeWriter == null ? null : TryResolveBookWriterHero(activeWriter);
+            var sourceHero = TryResolveBookWriterHero(activeWriter);
             LoggerInstance.LogInfo(
                 $"[BookWriterTrace] SureButtonClicked activeWriter={SafeFormatValue(activeWriter != null)} writer={TryGetHeroName(sourceHero)} result={DescribeItemSummary(resultItem)} totalDays={SafeFormatValue(activeWriter?.GetTotalTimeCost())}");
         }
@@ -394,7 +394,7 @@ public sealed partial class LongYinProMaxPlugin
         }
     }
 
-    private static void QueueContinuousBookCombineAfterCompletion(BookWriterData writerData, ForceData targetForce, BookWriterCompletionState state)
+    private static void QueueContinuousBookCombineAfterCompletion(BookWriterData? writerData, ForceData? targetForce, BookWriterCompletionState? state)
     {
         if (!_continuousBookCombineEnabled.Value || writerData == null || targetForce == null || state == null || !state.WasWorking)
         {
@@ -1011,10 +1011,10 @@ public sealed partial class LongYinProMaxPlugin
         }
     }
 
-    private static void ManageBookWriterPrefix(BookWriterData targetBookWriter, ForceData targetForce, out BookWriterCompletionState __state)
+    private static void ManageBookWriterPrefix(BookWriterData? targetBookWriter, ForceData? targetForce, out BookWriterCompletionState __state)
     {
-        var sourceHero = targetBookWriter == null ? null : TryResolveBookWriterHero(targetBookWriter);
-        var resultItem = targetBookWriter == null ? null : TryGetBookWriterResultItem(targetBookWriter);
+        var sourceHero = TryResolveBookWriterHero(targetBookWriter);
+        var resultItem = TryGetBookWriterResultItem(targetBookWriter);
         __state = new BookWriterCompletionState
         {
             WasWorking = targetBookWriter != null && targetBookWriter.workStarted,
@@ -1036,7 +1036,7 @@ public sealed partial class LongYinProMaxPlugin
         }
     }
 
-    private static void ManageBookWriterPostfix(BookWriterData targetBookWriter, ForceData targetForce, BookWriterCompletionState __state)
+    private static void ManageBookWriterPostfix(BookWriterData? targetBookWriter, ForceData? targetForce, BookWriterCompletionState __state)
     {
         if (_traceMode.Value)
         {
@@ -1131,8 +1131,13 @@ public sealed partial class LongYinProMaxPlugin
         return true;
     }
 
-    private static HeroData? TryResolveBookWriterHero(BookWriterData writerData)
+    private static HeroData? TryResolveBookWriterHero(BookWriterData? writerData)
     {
+        if (writerData == null)
+        {
+            return null;
+        }
+
         try
         {
             var hero = writerData.GetBookWriterHero();
@@ -1359,8 +1364,13 @@ public sealed partial class LongYinProMaxPlugin
         return null;
     }
 
-    private static ItemData? TryGetBookWriterResultItem(BookWriterData writerData)
+    private static ItemData? TryGetBookWriterResultItem(BookWriterData? writerData)
     {
+        if (writerData == null)
+        {
+            return null;
+        }
+
         try
         {
             var item = writerData.GetWorkResult();

@@ -7,7 +7,7 @@ import {
   STEAM_APP_ID
 } from './types';
 import { getGamePaths } from './game-paths';
-import { readBooleanValue } from './ini-values';
+import { readBooleanValue, readSectionBooleanValue } from './ini-values';
 
 const REQUIRED_PLUGIN_NAMES = [
   'LongYinBattleTurbo.dll',
@@ -91,7 +91,7 @@ function summarizeHealth(checks: HealthCheckResult[], driftedFiles: string[]): s
     parts.push(`${driftedFiles.length} 个载荷文件与当前 Electron 包不一致`);
   }
   if (warnings.length > 0) {
-    parts.push(`${warnings.length} 项 BepInEx 运行日志警告`);
+    parts.push(`${warnings.length} 项 BepInEx 兼容性警告`);
   }
   return `检测到${parts.join('，')}。`;
 }
@@ -151,6 +151,22 @@ function findBepInExRuntimeIssues(text: string | undefined): {
   return { hardFailures, compatibilityWarnings };
 }
 
+async function hasOutdatedInterop(gameRoot: string): Promise<boolean> {
+  const interopPath = path.join(gameRoot, 'BepInEx', 'interop', 'Assembly-CSharp.dll');
+  const inputPaths = [
+    path.join(gameRoot, 'GameAssembly.dll'),
+    path.join(gameRoot, 'LongYinLiZhiZhuan_Data', 'il2cpp_data', 'Metadata', 'global-metadata.dat')
+  ];
+  const [interopStat, ...inputStats] = await Promise.all([
+    fs.stat(interopPath).catch(() => undefined),
+    ...inputPaths.map((inputPath) => fs.stat(inputPath).catch(() => undefined))
+  ]);
+  if (!interopStat || inputStats.every((inputStat) => !inputStat)) {
+    return false;
+  }
+  return inputStats.some((inputStat) => Boolean(inputStat && inputStat.mtimeMs > interopStat.mtimeMs + 1_000));
+}
+
 export async function inspectGameHealth(gameRoot: string, payloadRoot?: string): Promise<GameHealth> {
   const pluginRoot = path.join(gameRoot, 'BepInEx', 'plugins');
   const paths = getGamePaths(gameRoot);
@@ -193,6 +209,21 @@ export async function inspectGameHealth(gameRoot: string, payloadRoot?: string):
     doorstopText === undefined ? '缺少 doorstop_config.ini。' : doorstopEnabled && ignoreDisableSwitch
       ? 'Doorstop 已启用。'
       : 'doorstop_config.ini 存在，但未启用必要开关。'
+  ));
+
+  const bepinExConfigText = await readTextIfExists(paths.bepinExConfigPath);
+  const interopAutoUpdate = readSectionBooleanValue(bepinExConfigText, 'IL2CPP', 'UpdateInteropAssemblies');
+  const outdatedInterop = interopAutoUpdate === false && await hasOutdatedInterop(gameRoot);
+  checks.push(createHealthCheck(
+    'interop-auto-update',
+    'IL2CPP 互操作程序集更新',
+    !outdatedInterop,
+    outdatedInterop
+      ? '游戏 IL2CPP 文件新于当前 Assembly-CSharp.dll，但 BepInEx.cfg 的 [IL2CPP] UpdateInteropAssemblies 被显式设为 false。请改为 true 并重新启动一次，以生成适配当前游戏的互操作程序集。'
+      : interopAutoUpdate === false
+        ? '互操作程序集自动更新已关闭，当前未发现游戏文件比互操作程序集更新。'
+        : '互操作程序集自动更新未被显式禁用。',
+    false
   ));
 
   const runtimeLogText = await readTextIfExists(paths.bepinExLogPath);

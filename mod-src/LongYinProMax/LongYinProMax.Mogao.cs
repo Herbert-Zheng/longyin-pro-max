@@ -407,7 +407,7 @@ public sealed partial class LongYinProMaxPlugin
     {
         var chooseController = ChooseController.Instance ??
             throw new InvalidOperationException("ChooseController unavailable.");
-        var parameters = new Il2CppSystem.Collections.Generic.List<Il2CppSystem.Object>();
+        var parameters = new Il2CppSystem.Collections.Generic.List<Il2CppSystem.Object?>();
         parameters.Add(BoxMogaoChooseInt(target.heroID));
         parameters.Add(null);
         parameters.Add(BoxMogaoChooseInt(-1));

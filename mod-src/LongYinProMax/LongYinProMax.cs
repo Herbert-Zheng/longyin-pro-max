@@ -221,7 +221,6 @@ public sealed partial class LongYinProMaxPlugin : BasePlugin
     private static bool _readBookCountdownOverrideArmed;
     private static bool _grantingBookWriterBonusItems;
     private static bool _grantingCraftBonusItems;
-    private static bool _repeatingCraftChoiceReward;
     private static bool _exploreFullRevealConsumed;
     private static bool _grantingTreasureChestChoiceReward;
     private static bool _grantingTreasureChestBonusItems;

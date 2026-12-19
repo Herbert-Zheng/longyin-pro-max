@@ -90,12 +90,12 @@ public sealed partial class LongYinProMaxPlugin
 
         var playerInventory = TryGetPlayerHero()?.itemListData;
         LogCraftEvent(
-            $"ItemListData.GetItem observed item={DescribeItemSummary(targetItem)}, activeBonus={bonusState.ExtraItemCount}, consumed={bonusState.Consumed}, playerInventory={SafeFormatValue(playerInventory != null && ReferenceEquals(playerInventory, __instance))}, replayingChoice={SafeFormatValue(_repeatingCraftChoiceReward)}");
+            $"ItemListData.GetItem observed item={DescribeItemSummary(targetItem)}, activeBonus={bonusState.ExtraItemCount}, consumed={bonusState.Consumed}, playerInventory={SafeFormatValue(playerInventory != null && ReferenceEquals(playerInventory, __instance))}");
     }
 
     private static void CraftUiResultChoosenPostfix(CraftUIController __instance, int id)
     {
-        if (!_craftRandomPickUpgradeEnabled.Value || _repeatingCraftChoiceReward)
+        if (!_craftRandomPickUpgradeEnabled.Value)
         {
             return;
         }

@@ -632,14 +632,14 @@ public sealed partial class LongYinProMaxPlugin
 
     private static void CraftResultChoosenPostfix(PlotController __instance, ItemData craftResult)
     {
-        if (!_craftRandomPickUpgradeEnabled.Value || _repeatingCraftChoiceReward)
+        if (!_craftRandomPickUpgradeEnabled.Value)
         {
             return;
         }
 
         var bonusState = _activeCraftRewardBonus ?? ResolveCraftRewardBonusState();
         LogCraftEvent(
-            $"PlotController.CraftResultChoosen observed item={DescribeItemSummary(craftResult)}, activeBonus={(bonusState == null ? "none" : bonusState.ExtraItemCount.ToString())}, consumed={SafeFormatValue(bonusState?.Consumed)}, replayingChoice={SafeFormatValue(_repeatingCraftChoiceReward)}");
+            $"PlotController.CraftResultChoosen observed item={DescribeItemSummary(craftResult)}, activeBonus={(bonusState == null ? "none" : bonusState.ExtraItemCount.ToString())}, consumed={SafeFormatValue(bonusState?.Consumed)}");
 
         if (bonusState == null || bonusState.ExtraItemCount <= 0 || craftResult == null)
         {

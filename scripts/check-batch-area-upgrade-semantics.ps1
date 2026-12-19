@@ -4,7 +4,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$source = Get-Content -Raw -LiteralPath (Resolve-Path -LiteralPath $SourcePath)
+
+. (Join-Path $PSScriptRoot 'plugin-source-set.ps1')
+$source = Get-PluginSourceText -SourcePath $SourcePath
 $types = Get-Content -Raw -LiteralPath (Join-Path $ElectronRoot 'shared\types.ts')
 $defaults = Get-Content -Raw -LiteralPath (Join-Path $ElectronRoot 'shared\visible-settings.ts')
 $config = Get-Content -Raw -LiteralPath (Join-Path $ElectronRoot 'shared\config.ts')

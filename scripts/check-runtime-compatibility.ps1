@@ -10,6 +10,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'plugin-source-set.ps1')
+
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 }
@@ -52,7 +54,7 @@ $proMaxSource = $PluginSource | Where-Object { [System.IO.Path]::GetFileName($_)
 if (-not $proMaxSource) {
     throw 'LongYinProMax.cs is required for the static compatibility check.'
 }
-$sourceText = Get-Content -LiteralPath $proMaxSource -Raw
+$sourceText = Get-PluginSourceText -SourcePath $proMaxSource
 $sourceHasStaticHeroTagReference =
     $sourceText -match '(?m)(?:\.|\?\.)heroTagDataBase\b'
 $sourceUsesPrivateIdentifyAnswer =

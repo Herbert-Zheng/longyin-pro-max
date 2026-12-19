@@ -4,8 +4,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'plugin-source-set.ps1')
+
 $resolvedSourcePath = (Resolve-Path -LiteralPath $SourcePath).Path
-$source = Get-Content -Raw -LiteralPath $resolvedSourcePath
+$source = Get-PluginSourceText -SourcePath $SourcePath
 $failures = [System.Collections.Generic.List[string]]::new()
 
 function Require-SourceText {

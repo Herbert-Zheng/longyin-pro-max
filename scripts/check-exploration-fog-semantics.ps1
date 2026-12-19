@@ -6,6 +6,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'plugin-source-set.ps1')
+
 function Require-Match {
     param(
         [string]$Text,
@@ -18,7 +20,7 @@ function Require-Match {
     }
 }
 
-$source = Get-Content -LiteralPath $SourcePath -Raw -Encoding UTF8
+$source = Get-PluginSourceText -SourcePath $SourcePath
 $config = Get-Content -LiteralPath $ConfigPath -Raw -Encoding UTF8
 
 Require-Match $source 'Config\.Bind\("Exploration",\s*"RevealAllOnStepTile",\s*false,' 'RevealAllOnStepTile must default to false in the plugin.'

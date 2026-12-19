@@ -1407,7 +1407,12 @@ public sealed partial class LongYinProMaxPlugin
 
         try
         {
-            var name = force.GetForceName();
+            // Build 26635983 added the optional replacedForce parameter (default true).
+            // A direct call would bind the DLL to only one version of the game.
+            var current = typeof(ForceData).GetMethod("GetForceName", new[] { typeof(bool) });
+            var name = (current != null
+                ? current.Invoke(force, new object[] { true })
+                : typeof(ForceData).GetMethod("GetForceName", Type.EmptyTypes)?.Invoke(force, null)) as string;
             if (!string.IsNullOrWhiteSpace(name))
             {
                 return name;

@@ -17,9 +17,17 @@
   - `docs/release-workflow`
 - Branch names must describe the work. Do not prefix them with an agent, model, author, username, machine, or tool name.
 - Merge short-lived branches into `main` through a pull request after required CI checks pass.
-- Prefer squash merge for ordinary feature, fix, documentation, and maintenance pull requests.
+- Prefer squash merge for pull requests covering one focused change. Keep independent features in separate pull requests or preserve their individual commits when merging.
 - Delete short-lived branches after they are fully merged.
 - Use a dedicated `sync/<topic>` branch when importing upstream changes; never merge upstream changes directly into `main` without CI and review.
+
+## Commit by Feature
+
+- Commit each completed feature, fix, refactor, or documentation change as soon as its relevant checks pass. Do not wait until the end of a multi-feature task to commit everything together.
+- Keep each commit focused on one independently reviewable change. Include its tests, documentation, and required tracked artifacts. Keep unrelated cleanup and formatting separate.
+- Split large features into smaller, working steps that can be verified and reverted independently. Commit each step after verification.
+- Review `git status` and `git diff --cached` before committing. Stage only the files or hunks for the current change and leave unrelated work untouched.
+- Write a commit message that names the feature and describes what changed. Report the commit hash and verification result for each completed change.
 
 ## Source and Artifact Boundary
 

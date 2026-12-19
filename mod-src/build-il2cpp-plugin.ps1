@@ -22,6 +22,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+. (Join-Path $repoRoot 'scripts\plugin-source-set.ps1')
+
 function Get-FullPath([string]$Path, [string]$BasePath) {
     if ([System.IO.Path]::IsPathRooted($Path)) {
         return [System.IO.Path]::GetFullPath($Path)
@@ -141,8 +144,8 @@ function Find-DotnetToolchain([string]$RepositoryRoot, [string]$ResolvedLoaderRo
     }
 }
 
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$sourcePath = (Resolve-Path -LiteralPath $Source).Path
+$sourceSet = Get-PluginSourceSet -SourcePath $Source
+$sourcePath = $sourceSet.EntryPath
 $loaderRootPath = (Resolve-Path -LiteralPath $LoaderRoot).Path
 $bepInExRoot = Join-Path $loaderRootPath "BepInEx"
 $interopDir = Join-Path $bepInExRoot "interop"
@@ -220,6 +223,7 @@ $metadataPath = "$StagedPluginOutput.build.json"
 $pendingPath = "$StagedPluginOutput.pending"
 
 Write-Host "Source: $sourcePath"
+Write-Host "Source files: $($sourceSet.Files.Count)"
 Write-Host "LoaderRoot: $loaderRootPath"
 Write-Host "Interop: $assemblyCSharpPath ($(Get-Sha256 $assemblyCSharpPath))"
 Write-Host "Staged DLL: $StagedPluginOutput"
@@ -255,7 +259,7 @@ try {
         /debug- `
         "/out:$tempCompilePath" `
         $referenceArgs `
-        $sourcePath
+        $sourceSet.Files
 
     if ($LASTEXITCODE -ne 0) {
         throw "编译失败，退出代码 $LASTEXITCODE。"
@@ -269,7 +273,7 @@ finally {
 }
 
 $artifactHash = Get-Sha256 $StagedPluginOutput
-$sourceHash = Get-Sha256 $sourcePath
+$sourceHash = $sourceSet.Sha256
 $interopHash = Get-Sha256 $assemblyCSharpPath
 $compilerHash = Get-Sha256 $toolchain.Compiler
 $gitCommit = (& git -C $repoRoot rev-parse --short=12 HEAD 2>$null | Select-Object -First 1)
@@ -295,6 +299,12 @@ $metadata = [ordered]@{
     Source        = [ordered]@{
         Path   = $sourcePath
         Sha256 = $sourceHash
+        Files  = @($sourceSet.Entries | ForEach-Object {
+            [ordered]@{
+                Path   = $_.Path
+                Sha256 = $_.Sha256
+            }
+        })
     }
     LoaderRoot    = $loaderRootPath
     Interop       = [ordered]@{

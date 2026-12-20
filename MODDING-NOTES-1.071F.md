@@ -1,6 +1,6 @@
 # LongYinLiZhiZhuan Modding Notes — Historical 1.071F Reference
 
-> Historical note: this document records findings captured against game version `1.071F`. The currently supported game version is `V1.1.0f5`. Keep the details below as old-version reverse-engineering reference; do not treat addresses, signatures, or runtime behavior as current compatibility guarantees.
+> Historical note: this document records findings captured against game version `1.071F`. The currently supported game version is `Steam Build 26635983`. Keep the details below as old-version reverse-engineering reference; do not treat addresses, signatures, or runtime behavior as current compatibility guarantees.
 
 Game version: `1.071F`
 Date captured: `2026-03-17`

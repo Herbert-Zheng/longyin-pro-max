@@ -1,6 +1,6 @@
 # 龙胤立志传 Pro Max 安装说明
 
-适用游戏版本：`V1.1.0f5`
+当前开发版已验证启动的游戏版本为 `Steam Build 26635983`。
 
 ## 安装
 
@@ -12,6 +12,10 @@
 6. 调整需要的功能，点击“保存并启动”。
 
 普通用户无需下载 Release 中的 ZIP 或 `update-manifest.json`；它们是启动器 OTA 更新使用的资产。启动器会把内置模组载荷安装到所选游戏目录。
+
+## 游戏更新后首次启动
+
+BepInEx 可能需要重新生成互操作程序集，首次启动会比平时慢。若体检提示自动更新已关闭，请在游戏关闭后检查 `BepInEx/config/BepInEx.cfg` 的 `[IL2CPP]` 节，将 `UpdateInteropAssemblies` 设为 `true` 后重新启动。
 
 ## 后续使用
 

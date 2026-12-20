@@ -1487,6 +1487,85 @@ test('health reports missing managed configuration files without creating them',
   assert.equal(await exists(path.join(gameRoot, 'BepInEx/config')), false);
 });
 
+test('outdated IL2CPP interop warns when automatic regeneration is explicitly disabled', async (t) => {
+  const { root, gameRoot } = await createWorkspace();
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const plugins = [
+    'LongYinBattleTurbo.dll',
+    'LongYinHorseStaminaMultiplier.dll',
+    'LongYinQuestSnapshot.dll',
+    'LongYinSkillTalentGrant.dll',
+    'LongYinSkipIntro.dll',
+    'LongYinProMax.dll'
+  ];
+
+  await writeFile(gameRoot, 'LongYinLiZhiZhuan.exe', 'game');
+  await writeFile(gameRoot, 'GameAssembly.dll', 'new game assembly');
+  await writeFile(
+    gameRoot,
+    'LongYinLiZhiZhuan_Data/il2cpp_data/Metadata/global-metadata.dat',
+    'new metadata'
+  );
+  await writeFile(gameRoot, 'steam_appid.txt', '3202030\n');
+  await writeFile(gameRoot, 'winhttp.dll', 'loader');
+  await writeFile(gameRoot, 'doorstop_config.ini', 'enabled = true\nignore_disable_switch = true\n');
+  const bepinExConfig = '[Other]\nUpdateInteropAssemblies = true\n\n[IL2CPP]\nUpdateInteropAssemblies = false\n';
+  const bepinExConfigPath = await writeFile(
+    gameRoot,
+    'BepInEx/config/BepInEx.cfg',
+    bepinExConfig
+  );
+  const interopPath = await writeFile(gameRoot, 'BepInEx/interop/Assembly-CSharp.dll', 'old interop');
+  for (const plugin of plugins) {
+    await writeFile(gameRoot, `BepInEx/plugins/${plugin}`, plugin);
+  }
+  for (const configName of [
+    'codex.longyin.staminalock.cfg',
+    'codex.longyin.horsestamina.cfg',
+    'codex.longyin.questsnapshot.cfg',
+    'codex.longyin.skilltalentgrant.cfg',
+    'codex.longyin.battleturbo.cfg',
+    'codex.longyin.custom-talents.json'
+  ]) {
+    await writeFile(
+      gameRoot,
+      `BepInEx/config/${configName}`,
+      configName.endsWith('.json') ? '{"version":1,"talents":[]}' : ''
+    );
+  }
+  const oldInteropTime = new Date(Date.now() - 60_000);
+  await fs.utimes(interopPath, oldInteropTime, oldInteropTime);
+
+  const health = await inspectGameHealth(gameRoot);
+  const interopCheck = health.checks.find((check) => check.key === 'interop-auto-update');
+
+  assert.equal(health.healthy, false);
+  assert.equal(health.needsRepair, false);
+  assert.equal(health.launchBlocked, false);
+  assert.equal(interopCheck?.ok, false);
+  assert.equal(interopCheck?.blocking, false);
+  assert.equal(interopCheck?.launchBlocking, false);
+  assert.match(interopCheck?.detail ?? '', /\[IL2CPP\] UpdateInteropAssemblies/);
+  assert.match(interopCheck?.detail ?? '', /false/);
+  assert.equal(await fs.readFile(bepinExConfigPath, 'utf8'), bepinExConfig);
+});
+
+test('outdated IL2CPP interop is not warned when automatic regeneration remains enabled', async (t) => {
+  const { root, gameRoot } = await createWorkspace();
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const interopPath = await writeFile(gameRoot, 'BepInEx/interop/Assembly-CSharp.dll', 'old interop');
+  await writeFile(gameRoot, 'GameAssembly.dll', 'new game assembly');
+  await writeFile(gameRoot, 'BepInEx/config/BepInEx.cfg', '[IL2CPP]\nUpdateInteropAssemblies = true\n');
+  const oldInteropTime = new Date(Date.now() - 60_000);
+  await fs.utimes(interopPath, oldInteropTime, oldInteropTime);
+
+  const health = await inspectGameHealth(gameRoot);
+  const interopCheck = health.checks.find((check) => check.key === 'interop-auto-update');
+
+  assert.equal(interopCheck?.ok, true);
+  assert.match(interopCheck?.detail ?? '', /未被显式禁用/);
+});
+
 test('stale runtime-log findings warn without forcing a payload repair loop', async (t) => {
   const { root, gameRoot, payloadRoot } = await createWorkspace();
   t.after(() => fs.rm(root, { recursive: true, force: true }));

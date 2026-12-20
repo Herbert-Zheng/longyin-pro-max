@@ -7,10 +7,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'plugin-source-set.ps1')
+
 $resolvedSourcePath = (Resolve-Path -LiteralPath $SourcePath).Path
 $resolvedSaveSlotPath = (Resolve-Path -LiteralPath $SaveSlotPath).Path
 $resolvedResourcePath = (Resolve-Path -LiteralPath $ResourcePath).Path
-$source = Get-Content -Raw -LiteralPath $resolvedSourcePath
+$source = Get-PluginSourceText -SourcePath $SourcePath
 $failures = [System.Collections.Generic.List[string]]::new()
 
 function Require-Pattern {

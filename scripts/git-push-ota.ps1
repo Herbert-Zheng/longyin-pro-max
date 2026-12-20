@@ -8,6 +8,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'plugin-source-set.ps1')
+
 # Internal build/verification core retained under its historical filename.
 # It has no push, tag, GitHub API, or Release asset write path.
 
@@ -130,7 +132,8 @@ function Get-PluginBuildProvenance {
     throw "构建元数据插件名不一致：$($metadata.PluginName) vs $PluginName"
   }
 
-  $sourceHash = Get-Sha256Lower -Path $PluginSource
+  $sourceSet = Get-PluginSourceSet -SourcePath $PluginSource
+  $sourceHash = $sourceSet.Sha256
   $stagedHash = Get-Sha256Lower -Path $StagedPlugin
   $loaderInterop = Join-Path $ResolvedLoaderRoot 'BepInEx\interop\Assembly-CSharp.dll'
   $distInterop = Join-Path $RepoRoot 'dist\BepInEx\interop\Assembly-CSharp.dll'
@@ -141,6 +144,24 @@ function Get-PluginBuildProvenance {
 
   if ([string]$metadata.Source.Sha256 -ne $sourceHash) {
     throw "源码已在构建后变化：元数据 $($metadata.Source.Sha256) vs 当前 $sourceHash"
+  }
+  $metadataHasSourceFiles = $metadata.Source.PSObject.Properties.Name -contains 'Files'
+  if ($sourceSet.Files.Count -gt 1 -and -not $metadataHasSourceFiles) {
+    throw "$PluginName 拆分源码的构建元数据缺少逐文件来源记录。"
+  }
+  if ($metadataHasSourceFiles) {
+    $metadataSourceFiles = @($metadata.Source.Files)
+    if ($metadataSourceFiles.Count -ne $sourceSet.Entries.Count) {
+      throw "$PluginName 源文件数量与构建元数据不一致：$($metadataSourceFiles.Count) vs $($sourceSet.Entries.Count)"
+    }
+    for ($sourceIndex = 0; $sourceIndex -lt $sourceSet.Entries.Count; $sourceIndex++) {
+      $metadataSource = $metadataSourceFiles[$sourceIndex]
+      $currentSource = $sourceSet.Entries[$sourceIndex]
+      $metadataName = [System.IO.Path]::GetFileName([string]$metadataSource.Path)
+      if ($metadataName -ne $currentSource.RelativePath -or [string]$metadataSource.Sha256 -ne $currentSource.Sha256) {
+        throw "$PluginName 源文件与构建元数据不一致：$metadataName vs $($currentSource.RelativePath)"
+      }
+    }
   }
   if ([string]$metadata.Artifact.Sha256 -ne $stagedHash) {
     throw "暂存 DLL 与构建元数据不一致：$($metadata.Artifact.Sha256) vs $stagedHash"

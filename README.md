@@ -1,6 +1,6 @@
 # 龙胤立志传 Pro Max
 
-适用于《龙胤立志传》`V1.1.0f5` 的模组与图形启动器。
+《龙胤立志传》模组与图形启动器。当前开发版已在 `Steam Build 26635983` 上验证启动和插件加载。
 
 普通用户无需额外安装运行环境。下载正式版本，运行启动器即可安装、配置、启动和更新模组。
 
@@ -60,6 +60,7 @@
 ## 版本记录与开发
 
 - 用户可读的版本变化：[CHANGELOG.md](./CHANGELOG.md)
+- 主插件和启动器的代码位置、游戏更新后的验证步骤：[项目结构](./docs/STRUCTURE.md)
 - 开发、CI、Release 与 OTA：[OTA-WORKFLOW.md](./OTA-WORKFLOW.md)
 - 贡献者和自动化约束：[AGENTS.md](./AGENTS.md)
 

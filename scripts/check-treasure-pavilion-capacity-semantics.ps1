@@ -4,9 +4,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'plugin-source-set.ps1')
 $resolvedSourcePath = (Resolve-Path -LiteralPath $SourcePath).Path
 $resolvedElectronRoot = (Resolve-Path -LiteralPath $ElectronRoot).Path
-$source = Get-Content -Raw -LiteralPath $resolvedSourcePath
+$source = Get-PluginSourceText -SourcePath $SourcePath
 $visibleSettings = Get-Content -Raw -LiteralPath (Join-Path $resolvedElectronRoot 'src\shared\visible-settings.ts')
 $configSource = Get-Content -Raw -LiteralPath (Join-Path $resolvedElectronRoot 'src\shared\config.ts')
 $rendererSource = Get-Content -Raw -LiteralPath (Join-Path $resolvedElectronRoot 'src\renderer\settings\TradeCraftSettingsPage.tsx')
